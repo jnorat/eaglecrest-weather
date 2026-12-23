@@ -47,7 +47,7 @@ const L_={'-1':'No rating',0:'No rating',1:'Low',2:'Moderate',3:'Considerable',4
 let data;
 const fetchAll=()=>data=data||Promise.allSettled([
   json('https://api.avalanche.org/v2/public/products?avalanche_center_id=CAAC'),
-  json('eagle.json?'+Date.now()),
+  json('https://raw.githubusercontent.com/jnorat/eaglecrest-weather/main/eagle.json?'+Date.now()),
   json(G+'191,161'),json(G+'192,161')]);
 const av=x=>`<p><b>${esc((x.forecast_zone||[]).map(z=>z.name).join(', '))} · ${L_[x.danger_rating]||'No rating'}</b> · issued ${label(day(x.published_time))}</p><p>${esc(plain(x.bottom_line))}</p>`;
 async function fill(box,k){

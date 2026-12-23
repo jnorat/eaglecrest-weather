@@ -48,11 +48,11 @@ function draw(D){const name=['Base','Peak'],ft=['1,127','2,398'];
  h+='<h2>Week · ★ blue = good ski day</h2><div class="wk"><div class="dy"><span></span><span></span><span>Base</span><span>Peak</span></div>';
  for(const d of [...new Set(D.peak.map(p=>p.d))]){const get=(a,low)=>a.find(p=>p.d===d&&p.low===low),hb=get(D.base,false),hk=get(D.peak,false),nb=get(D.base,true),nk=get(D.peak,true),l=look(hk||nk);
   const good=ski(D).some(x=>x.good&&x.p.d===d);
-  h+=`<details class="${good?'go':''}"><summary class="dy"><b class="dn">${hk?dayName(d,{weekday:'short'})+' '+dayName(d,{day:'numeric'}):'Tonight'}${good?'<br>★ Ski':''}</b><span class="ic">${l[0]}</span>${[[hb,nb],[hk,nk]].map(a=>`<span><b>${(a[0]||a[1]).t}°</b><div class="sm">❄ ${sumSnow(a)||'–'}</div></span>`).join('')}${hk?`<span class="bt">⏱ ${D.tm?esc(D.tm[d]||'No hourly data for this day'):'Best time shows when live'}</span>`:''}</summary>
+  h+=`<details data-d="${d}" class="${good?'go':''}"><summary class="dy"><b class="dn">${hk?dayName(d,{weekday:'short'})+' '+dayName(d,{day:'numeric'}):'Tonight'}${good?'<br>★ Ski':''}</b><span class="ic">${l[0]}</span>${[[hb,nb],[hk,nk]].map(a=>`<span><b>${(a[0]||a[1]).t}°</b><div class="sm">❄ ${sumSnow(a)||'–'}</div></span>`).join('')}${hk?`<span class="bt">⏱ ${D.tm?esc(D.tm[d]||'No hourly data for this day'):'Best time shows when live'}</span>`:''}</summary>
   <div class="nt">${nk?`Night low: base ${nb.t}°, peak ${nk.t}° · ${esc(nk.wx)}${nb.snow||nk.snow?' · snow: base '+(sumSnow([nb])||'–')+', peak '+(sumSnow([nk])||'–'):''}`:'No night forecast yet'}${hk&&hk.wind?'<br>Day: '+esc(hk.wind):''}</div></details>`}
  h+='</div><div class="sm" style="padding:6px 2px">Tap a day for night. Highs (tonight shows lows). ⏱ is the driest, calmest, clearest 2 hours between 9 AM and 3 PM, checking base and peak; visibility is estimated from cloud and snow. ★ means no rain, wind 15 mph or less, and fresh snow or sun. ❄ is day plus night snow at that spot. “–” means no amount given yet. ❄️ snow · 🌨️ mix · 🌧️ rain · ☀️ sun · ☁️ cloud</div>';
  h+='<h2>Measured on the mountain</h2><div class="g">'+D.st.map(([n,at,v])=>{const lo=Math.min(...v),hi=Math.max(...v);return`<div class="t"><div class="sm">${n}</div><div class="big">${v[v.length-1]}°</div><svg viewBox="0 0 100 36" preserveAspectRatio="none"><polyline fill="none" stroke="#FFC000" stroke-width="2" vector-effect="non-scaling-stroke" points="${v.map((x,i)=>(i*100/(v.length-1||1))+','+(33-(x-lo)*30/(hi-lo||1))).join(' ')}"/></svg><div class="sm">${lo}° to ${hi}° · ${at}</div></div>`}).join('')+'</div>';
- h+='<h2>Forecaster notes · Southeast Alaska</h2><div class="t"><ul>'+D.notes.map(n=>`<li>${esc(n)}</li>`).join('')+'</ul></div>';
+ h+='<h2>Forecaster notes · Southeast Alaska</h2><div class="t"><ul>'+D.notes.map(n=>`<li>${esc(n)}</li>`).join('')+'</ul><p><b>OpenSnow</b> · <a style="color:inherit" target="_blank" rel="noopener" href="https://opensnow.com/location/eaglecrest/snow-report">snow report</a> · <a style="color:inherit" target="_blank" rel="noopener" href="https://opensnow.com/location/eaglecrest/daily-snows">daily snow posts</a> (opens in OpenSnow)</p></div>';
  $('app').innerHTML=h}
 const A='https://api.weather.gov',PT=[[58.2777,-134.531,192],[58.2754,-134.5439,191]];
 const get=async u=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);try{const r=await fetch(u,{cache:'no-store',signal:c.signal});if(!r.ok)throw 0;return await r.json()}finally{clearTimeout(t)}};
@@ -86,4 +86,4 @@ async function live(){try{const D={},n=Date.now();
  draw(D);$('st').textContent='Live · NWS issued '+f[0].creationDateLocal}
  catch(e){$('st').textContent='Saved forecast from '+SNAP.when+' · Dec 22 · not live'}}
 draw(SNAP);live();document.addEventListener('visibilitychange',()=>{if(!document.hidden)live()});
-</script></body></html>
+</script><script src="backcountry.js"></script></body></html>
