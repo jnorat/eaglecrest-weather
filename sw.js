@@ -1,4 +1,4 @@
-const C='ec-v1', TILES='ec-tiles';
+const C='ec-v2', TILES='ec-tiles';
 const SHELL=['./','index.html','backcountry.js','https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js','https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>Promise.allSettled(SHELL.map(async u=>{
   const r=await fetch(u,{mode:u.startsWith('http')?'no-cors':'same-origin',cache:'reload'});await c.put(u,r)}))))});
