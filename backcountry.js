@@ -6,7 +6,7 @@ const plain=h=>{const d=new DOMParser().parseFromString(String(h||'').replace(/<
 const day=t=>new Intl.DateTimeFormat('en-CA',{timeZone:TZ}).format(new Date(t));
 const hr=t=>+new Intl.DateTimeFormat('en-US',{timeZone:TZ,hour:'numeric',hourCycle:'h23'}).format(new Date(t));
 const label=k=>new Date(k+'T12:00:00Z').toLocaleDateString('en-US',{timeZone:'UTC',weekday:'short',month:'short',day:'numeric'});
-const json=async u=>{const r=await fetch(u);if(!r.ok)throw new Error(r.status);return r.json()};
+const json=async u=>{const r=await fetch(u,{signal:AbortSignal.timeout(15000)});if(!r.ok)throw new Error(r.status);return r.json()};
 
 function hourly(s){const out={};if(!s)return out;for(const v of s.values){const [a,d]=v.validTime.split('/');const m=d.match(/P(?:(\d+)D)?(?:T(?:(\d+)H)?)?/);const n=(+m[1]||0)*24+(+m[2]||0);let t=Date.parse(a);for(let i=0;i<n;i++,t+=36e5)out[t]=v.value}return out}
 const mph=k=>k*0.621371, F=c=>c*9/5+32;
@@ -37,7 +37,8 @@ const css=`#bc{max-width:1100px;margin:14px auto;padding:0 12px;color:#fff;font-
 #bc p>a{color:#fff}
 .bcpin{background:#0D99FF;border:3px solid #fff;border-radius:50%;box-shadow:0 1px 4px #000}.bcpin.mine{background:#ED7D31}
 #bc .bcf{background:#FFC000;color:#000;border-radius:8px;padding:1px 7px;font:600 12px sans-serif}
-.bcx{background:#1D5185;color:#fff;padding:4px 14px 12px}.bcx h4{margin:12px 0 4px;font:600 15px 'Gill Sans','Gill Sans MT',sans-serif;color:#FFC000;text-transform:uppercase}.bcx p{margin:5px 0;line-height:1.45;font-size:14px}.bcx a{color:#fff}.bcx .bcf{background:#FFC000;color:#000;border-radius:8px;padding:1px 7px;font:600 12px sans-serif}.bcp summary{cursor:pointer;font-size:14px}
+.bcx{background:#1D5185;color:#fff;padding:4px 14px 12px}#bcfront{background:none;padding:0}.bcgo{cursor:pointer;font-size:14px;line-height:1.6}.bcgo .bcr{font-size:34px}#app>.g .t{padding:8px 10px}#app>.g .big{font-size:34px;line-height:1.15}.bcx h4{margin:12px 0 4px;font:600 15px 'Gill Sans','Gill Sans MT',sans-serif;color:#FFC000;text-transform:uppercase}.bcx p{margin:5px 0;line-height:1.45;font-size:14px}.bcx a{color:#fff}.bcx .bcf{background:#FFC000;color:#000;border-radius:8px;padding:1px 7px;font:600 12px sans-serif}.bcp summary{cursor:pointer;font-size:14px}#bcoff{background:#FFC000;color:#000;padding:10px 14px;font:600 14px Roboto,sans-serif;text-align:center}.bct{border:3px solid;border-radius:14px;padding:10px 12px;background:#0b1f36}.bcd{font:600 14px 'Gill Sans','Gill Sans MT',sans-serif;text-transform:uppercase}.bcr{font:600 24px 'Gill Sans','Gill Sans MT',sans-serif;margin:2px 0}.bct ul{margin:4px 0;padding-left:18px;font-size:14px}.bct hr{border:0;border-top:1px solid #4472C4}.bcx p.bcs{font-size:11px;color:#A5A5A5;margin:2px 0 6px}.bcx p.bcs a{color:#A5A5A5}
+.bco summary{cursor:pointer;font-size:14px;padding:4px 0}.bco img{width:96px;height:96px;object-fit:cover;border-radius:8px;margin:4px 6px 4px 0}#bc details.bch summary{font:600 18px 'Gill Sans','Gill Sans MT',sans-serif}#bc details.bch details{background:#0b1f36}#bc details.bch li{margin:4px 0;font-size:14px;line-height:1.4}#bc details.bch .bcs{font-size:11px}#bc details.bch ol,#bc details.bch p{font-weight:400}.bcfoot{text-align:center;margin:28px 0 20px;font:600 14px 'Gill Sans','Gill Sans MT',sans-serif}.bcfoot svg{width:170px;height:170px}
 #bcmap{height:440px;border-radius:14px;margin-top:8px;color:#000}
 #bc .bcb{background:#0D99FF;border:0;border-radius:10px;padding:7px 12px;margin:6px 6px 0 0;font-size:13px}`;
 document.head.appendChild($('style','',css));
@@ -45,40 +46,149 @@ const root=$('div');root.id='bc';document.body.appendChild(root);
 const b2=$('button','bch','Terrain map ▾<br><span style="font:400 13px Roboto,sans-serif">Tap to look for terrain to ride</span>'),p2=$('div');p2.hidden=true;root.append(b2,p2);
 const L_={'-1':'No rating',0:'No rating',1:'Low',2:'Moderate',3:'Considerable',4:'High',5:'Extreme'};
 let data;
+const RAW='https://raw.githubusercontent.com/jnorat/eaglecrest-weather/main/';
 const fetchAll=()=>data=data||Promise.allSettled([
   json('https://api.avalanche.org/v2/public/products?avalanche_center_id=CAAC'),
-  json('https://raw.githubusercontent.com/jnorat/eaglecrest-weather/main/eagle.json?'+Date.now()),
-  json(G+'191,161'),json(G+'192,161')]);
+  json(RAW+'eagle.json?'+Date.now()),
+  json(G+'191,161'),json(G+'192,161'),
+  json(RAW+'obs.json?'+Date.now()),
+  json('https://api.open-meteo.com/v1/forecast?latitude=58.2754&longitude=-134.5439&elevation=730&past_days=3&forecast_days=10&hourly=temperature_2m,snowfall,rain,wind_speed_10m,wind_gusts_10m,wind_direction_10m&temperature_unit=fahrenheit&wind_speed_unit=mph&precipitation_unit=inch&timezone=GMT')]);
+const src=(...l)=>`<p class="bcs">Source: ${l.map(([n,u])=>`<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join(' · ')}</p>`;
+const CAAC=['Coastal Alaska Avalanche Center','https://coastalakavalanche.org/forecast/'],OBS=['CAAC observations','https://coastalakavalanche.org/observations/'],
+  OM=['Open-Meteo weather model','https://open-meteo.com/'],NWS=['National Weather Service','https://forecast.weather.gov/MapClick.php?lat=58.2754&lon=-134.5439'],EC=['Eaglecrest Ski Area','https://skieaglecrest.com/conditions/'];
+const DIR=['N','NE','E','SE','S','SW','W','NW'];
+const shift=(k,n)=>new Date(Date.parse(k+'T12:00:00Z')+n*864e5).toISOString().slice(0,10);
+function daily(m){const h=m.hourly,out={};
+  h.time.forEach((t,i)=>{if(h.temperature_2m[i]==null)return;const k=day(t+'Z');(out[k]=out[k]||[]).push({f:h.temperature_2m[i],snow:(h.snowfall[i]||0),rain:h.rain[i]||0,w:h.wind_speed_10m[i]||0,g:h.wind_gusts_10m[i]||0,d:h.wind_direction_10m[i]})});
+  return out}
+function sum(hours){if(!hours.length)return null;let x=0,y=0;
+  for(const h of hours){const q=h.w>=12?h.w*h.w:0,r=h.d*Math.PI/180;x+=q*Math.sin(r);y+=q*Math.cos(r)}
+  return {lo:Math.round(Math.min(...hours.map(h=>h.f))),hi:Math.round(Math.max(...hours.map(h=>h.f))),
+    snow:hours.reduce((a,h)=>a+h.snow,0),rain:hours.reduce((a,h)=>a+h.rain,0),wind:Math.round(Math.max(...hours.map(h=>h.w))),gust:Math.round(Math.max(...hours.map(h=>h.g))),
+    windy:hours.filter(h=>h.w>=15).length,thaw:hours.filter(h=>h.f>32).length,from:x||y?Math.round((Math.atan2(x,y)*180/Math.PI+360)%360/45)%8:null}}
+function read(days,k,obs){
+  const s=sum([...(days[shift(k,-1)]||[]),...(days[k]||[])]); if(!s||!days[k])return null;
+  const flags=[];
+  if(s.snow>=12)flags.push(`Heavy new load: ${s.snow.toFixed(0)}" of snow in 2 days`);else if(s.snow>=6)flags.push(`New load: ${s.snow.toFixed(0)}" of snow in 2 days`);
+  if(s.rain>=0.1)flags.push(`Rain: ${s.rain.toFixed(1)}" at about 2,400 ft`);
+  if(s.windy>=6)flags.push(`Wind transport: 15+ mph for about ${s.windy} h`);
+  if(s.thaw>=6||s.hi-s.lo>=10)flags.push(`Warming: ${s.lo}° to ${s.hi}°`);
+  const sig=(obs||[]).filter(o=>o.signs.length&&o.date<=k&&o.date>=shift(k,-5));
+  if(sig.length)flags.push(`Instability reported: ${[...new Set(sig.flatMap(o=>o.signs))].join(', ').toLowerCase()}`);
+  let avoid=null,less=null;
+  if(s.from!=null&&s.windy>=3){const lee=(s.from+4)%8;avoid=[DIR[(lee+7)%8],DIR[lee],DIR[(lee+1)%8]];less=[DIR[(s.from+7)%8],DIR[s.from],DIR[(s.from+1)%8]]}
+  return {s,flags,avoid,less}}
+const RC={1:'#4472C4',2:'#FFC000',3:'#ED7D31',4:'#000',5:'#000'};
 const av=x=>`<p><b>${esc((x.forecast_zone||[]).map(z=>z.name).join(', '))} · ${L_[x.danger_rating]||'No rating'}</b> · issued ${label(day(x.published_time))}</p><p>${esc(plain(x.bottom_line))}</p>`;
 async function fill(box,k){
   box.innerHTML='<p>Loading…</p>';
-  const [ca,ea,pk,bs]=await fetchAll();
-  if([ca,pk,bs].some(r=>r.status!='fulfilled'))data=null;
-  let h='<h4>Backcountry</h4>';
+  const [ca,ea,pk,bs,ob,om]=await fetchAll();
+  if([ca,pk,bs,om].some(r=>r.status!='fulfilled'))data=null;
+  const obs=ob.status=='fulfilled'?ob.value:null, days=om.status=='fulfilled'?daily(om.value):null;
+  const all=ca.status=='fulfilled'?ca.value.filter(x=>(x.product_type=='forecast'||x.product_type=='summary')&&day(x.published_time)<=k&&Date.parse(k)-Date.parse(x.published_time)<30*864e5).sort((a,b)=>b.published_time.localeCompare(a.published_time)):[];
+  const top=['Douglas Island','Juneau'].map(z=>all.find(x=>(x.forecast_zone||[]).some(f=>f.name==z))).filter((x,i,a)=>x&&a.indexOf(x)==i);
+  const main=top[0], rated=main&&main.danger_rating>0;
+  // CAAC aspects only from a rated forecast issued within the last 2 days
+  let problems=[];
+  const fc=all.find(x=>x.product_type=='forecast'&&Date.parse(k)-Date.parse(x.published_time)<2*864e5);
+  if(fc)try{problems=(await json('https://api.avalanche.org/v2/public/product/'+fc.id)).forecast_avalanche_problems||[]}catch(e){}
+  const r=days&&read(days,k,obs);
+
+  let h=`<h4>Backcountry</h4><div class="bct" style="border-color:${rated?RC[main.danger_rating]:'#A5A5A5'}"><div class="bcd">${label(k)}</div>`;
+  h+=ca.status!='fulfilled'?'<div class="bcr">CAAC could not load</div>':`<div class="bcr">CAAC: ${rated?L_[main.danger_rating]:'No danger rating'}</div>${main?`<p>${esc((main.forecast_zone||[]).map(z=>z.name).join(', '))}, issued ${label(day(main.published_time))}</p>`:''}`;
+  h+='<p><b>CAAC aspects to avoid:</b> '+(problems.length?problems.map(p=>{const by={};for(const l of p.location||[]){const [a,e]=l.split(' ');(by[e]=by[e]||[]).push(a)}return `${esc(p.name)} (${Object.entries(by).map(([e,a])=>esc(e+': '+(a.length==8?'all aspects':a.join(', ')))).join('; ')})`}).join('<br>'):'none published for this day. Read their text below.')+'</p>';
+  h+=src(CAAC)+'<hr>';
+  if(r){
+    h+=`<p><b>My weather read</b> (not a danger rating): ${r.flags.length?r.flags.length+' warning sign'+(r.flags.length>1?'s':''):'no major weather warning signs'}</p>${r.flags.length?'<ul>'+r.flags.map(f=>`<li>${esc(f)}</li>`).join('')+'</ul>':''}`;
+    h+=r.avoid?`<p><b>Avoid, likely wind-loaded:</b> ${r.avoid.join(', ')}</p><p><b>Less wind-loaded:</b> ${r.less.join(', ')}. Not the same as safe; these can be scoured or icy.</p><p>Based on wind from the ${DIR[r.s.from]} over that day and the day before.</p>`:'<p>Wind too light or short to pick loaded aspects.</p>';
+    h+=src(OM,OBS);
+  }else h+='<p>My weather read: not available for this day.</p>';
+  h+='</div>';
+
+  const sl=(obs||[]).flatMap(o=>o.avalanches||[]).filter(a=>a.date<=k&&a.date>=shift(k,-7));
+  if(sl.length)h+='<h4>Avalanches, past week</h4>'+sl.map(slide).join('')+src(OBS);
+  h+='<h4>Recent observations</h4>';
+  const list=(obs||[]).filter(o=>o.date<=k).slice(0,4);
+  h+=list.length?list.map(o=>`<details class="bco"><summary>${label(o.date)} · ${esc(o.place||o.zone||'')}${(o.signs||[]).map(s=>` <i class="bcf">${s}</i>`).join('')}${(o.photos||[]).length?` · ${o.photos.length} photo${o.photos.length>1?'s':''}`:''}</summary><p>${esc(o.text||'No written summary.')}</p>${(o.photos||[]).map(p=>`<a href="${esc(p.l)}" target="_blank" rel="noopener"><img loading="lazy" src="${esc(p.t)}" alt="${esc(p.c||'Observation photo')}"></a>${p.c?`<p class="bcs">${esc(p.c)}</p>`:''}`).join('')}</details>`).join(''):`<p>${obs?'No observations in the last 2 weeks.':'Observations are not loaded yet. Use the link below.'}</p>`;
+  h+=src(OBS);
+
+  h+='<h4>CAAC forecast</h4>'+(top.length?top.map(av).join(''):'<p>Nothing recent from CAAC.</p>');
+  const prev=all.filter(x=>!top.includes(x)).slice(0,5);
+  if(prev.length)h+=`<details class="bcp"><summary>Previous CAAC updates</summary>${prev.map(av).join('')}</details>`;
+  h+=src(CAAC);
+
+  if(days){const today=day(Date.now());
+    h+='<h4>Last 2 days, about 2,400 ft</h4>'+[shift(today,-2),shift(today,-1)].map(d=>{const s=sum(days[d]||[]);return s?`<p><b>${label(d)}</b>: ${s.lo}° to ${s.hi}° · snow ${s.snow.toFixed(1)}" · rain ${s.rain.toFixed(2)}"<br>Wind to ${s.wind} mph, gusts ${s.gust}${s.from!=null?', mostly from '+DIR[s.from]:''}</p>`:''}).join('')+'<p>Modeled, not measured on the mountain.</p>'+src(OM)}
+
+  h+='<h4>Overnight ahead</h4>';
   for(const [res,name] of [[pk,'Peak'],[bs,'Base']]){
-    if(res.status!='fulfilled'){h+=`<p>${name}: overnight wind and warming could not load.</p>`;continue}
+    if(res.status!='fulfilled'){h+=`<p>${name}: could not load.</p>`;continue}
     const n=nights(res.value.properties).find(n=>n.k==k);
-    h+=n?`<p><b>${name} overnight, 6 PM to 8 AM</b>${flags(n)}<br>${nightText(n)}</p>`:`<p>${name}: no overnight detail yet.</p>`}
-  if(ca.status=='fulfilled'){
-    const all=ca.value.filter(x=>(x.product_type=='forecast'||x.product_type=='summary')&&day(x.published_time)<=k).sort((a,b)=>b.published_time.localeCompare(a.published_time));
-    const top=['Douglas Island','Juneau'].map(z=>all.find(x=>(x.forecast_zone||[]).some(f=>f.name==z))).filter((x,i,a)=>x&&a.indexOf(x)==i);
-    h+=top.map(x=>(day(x.published_time)<k?'<p><i>No CAAC forecast for this day yet. Most recent:</i></p>':'')+av(x)).join('');
-    const prev=all.filter(x=>!top.includes(x)).slice(0,5);
-    if(prev.length)h+=`<details class="bcp"><summary>Previous CAAC forecasts</summary>${prev.map(av).join('')}</details>`;
-    h+='<p><a href="https://coastalakavalanche.org/forecast/" target="_blank" rel="noopener">Full CAAC forecast</a></p>';
-  }else h+='<p>CAAC forecast could not load.</p>';
+    h+=n?`<p><b>${name}, 6 PM to 8 AM</b>${flags(n)}<br>${nightText(n)}</p>`:`<p>${name}: no overnight detail for this day.</p>`}
+  h+=src(NWS);
+
   h+='<h4>Eaglecrest</h4>';
   const rep=ea.status=='fulfilled'?ea.value.filter(r=>r.date<=k).slice(-1)[0]:null;
   h+=rep?`<p><b>Report from ${label(rep.date)}</b></p><p>${esc(rep.text)}</p>`:'<p>No saved report yet.</p>';
-  h+='<p><a href="https://skieaglecrest.com/conditions/" target="_blank" rel="noopener">Full Eaglecrest report</a></p>';
+  h+=src(EC);
   box.innerHTML=h;
 }
+const trig=t=>!t?'':t[0]=='N'?'natural':t[0]=='A'?'human or artificial':t;
+function slide(a){const bits=[a.problem,a.aspect&&a.aspect+' aspect',a.elev&&(+a.elev).toLocaleString()+' ft',a.size&&'size D'+a.size,trig(a.trigger)&&'trigger: '+trig(a.trigger),a.number>1&&a.number+' slides'].filter(Boolean);
+  const map=a.lat?` · <a href="https://www.openstreetmap.org/?mlat=${+a.lat}&mlon=${+a.lng}#map=14/${+a.lat}/${+a.lng}" target="_blank" rel="noopener">map</a>`:'';
+  return `<p><b>${label(a.date)} · ${esc(a.place||'Location not given')}</b>${map}<br>${esc(bits.join(' · '))}${a.note?'<br>'+esc(a.note):''}</p>`}
+let front='';
+async function buildFront(){
+  const [ca,ea,,,ob,om]=await fetchAll(), k=day(Date.now());
+  const rep=ea.status=='fulfilled'&&ea.value.slice(-1)[0];
+  eag=(rep?`<b>Report from ${label(rep.date)}</b><div class="sm">${esc(rep.text.slice(0,220))}…</div>`:'<b>Report not loaded</b>')+'<div class="sm">Check lift status with Eaglecrest: <a style="color:inherit" href="https://skieaglecrest.com/conditions/" target="_blank" rel="noopener">conditions page</a></div>';
+  const all=ca.status=='fulfilled'?ca.value.filter(x=>(x.product_type=='forecast'||x.product_type=='summary')&&day(x.published_time)<=k&&Date.parse(k)-Date.parse(x.published_time)<30*864e5).sort((a,b)=>b.published_time.localeCompare(a.published_time)):[];
+  const m=all.find(x=>(x.forecast_zone||[]).some(f=>f.name=='Douglas Island'))||all[0], rated=m&&m.danger_rating>0;
+  const obs=ob.status=='fulfilled'?ob.value:null, r=om.status=='fulfilled'?read(daily(om.value),k,obs):null;
+  let h=`<h2>Backcountry today</h2><div class="bct bcgo" role="button" tabindex="0" style="border-color:${rated?RC[m.danger_rating]:'#A5A5A5'}"><div class="bcd">${label(k)}</div>`;
+  h+=ca.status!='fulfilled'?'<div class="bcr">CAAC could not load</div>':`<div class="bcr">${rated?L_[m.danger_rating]:'No CAAC rating'}</div><div>${m?`CAAC update for ${esc(m.forecast_zone.map(z=>z.name).join(', '))}, ${label(day(m.published_time))}`:'No recent CAAC update'}</div>`;
+  if(m){const t=plain(m.bottom_line);h+=`<div><i>CAAC: ${esc(t.length>160?t.slice(0,160).replace(/\s+\S*$/,'')+'…':t)}</i></div>`}
+  h+=r?`<div><b>My weather read:</b> ${r.flags.length} warning sign${r.flags.length==1?'':'s'}${r.avoid?` · likely wind-loaded: <b>${r.avoid.join(', ')}</b> · less loaded: ${r.less.join(', ')}`:''}</div>`:'<div>My weather read is not available.</div>';
+  h+=`<div><u>Tap for details</u></div></div>`+src(CAAC,OM);
+  const slides=(obs||[]).flatMap(o=>o.avalanches||[]).sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,3);
+  h+=`<h2>Recent avalanches reported</h2><div class="t">${slides.length?slides.map(slide).join(''):`<p>${obs?'None reported to CAAC in the last 2 weeks. That does not mean none happened.':'Reports are not loaded yet. Check CAAC.'}</p>`}</div>`+src(OBS);
+  front=h;const old=document.getElementById('bcfront');if(old)old.remove();place()}
+const app=document.getElementById('app');
+let eag='';
+function lifts(){const h=[...app.querySelectorAll('h2')].find(h=>h.textContent=='Lifts');if(!h||!eag)return;
+  h.textContent='Latest from Eaglecrest';h.nextElementSibling.innerHTML=eag}
+function place(){lifts();const g=app.querySelector('.g');if(!front||!g||document.getElementById('bcfront'))return;
+  const d=$('div','bcx',front);d.id='bcfront';g.after(d)}
+function openToday(){const d=app.querySelector('details[data-d]');if(!d)return;if(!d.open)d.querySelector('summary').click();d.scrollIntoView({behavior:'smooth'})}
+app.addEventListener('click',e=>{if(e.target.closest('.bcgo'))openToday()});
+app.addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.closest('.bcgo'))openToday()});
+
+// offline: keep a saved copy and say clearly how old it is
+let oldest=0;
+function banner(){let b=document.getElementById('bcoff');
+  if(navigator.onLine&&!oldest){if(b)b.remove();return}
+  if(!b){b=$('div');b.id='bcoff';document.body.prepend(b)}
+  b.textContent='Offline or weak signal. Showing saved data'+(oldest?' from '+new Date(oldest).toLocaleString('en-US',{timeZone:TZ,weekday:'short',hour:'numeric',minute:'2-digit'})+' Juneau time':'')+'. Conditions may have changed.'}
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.stale){oldest=oldest?Math.min(oldest,e.data.stale):e.data.stale;banner()}});
+  navigator.serviceWorker.startMessages&&navigator.serviceWorker.startMessages();
+  const first=!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+  // first visit: reload the data once the worker is in control so it gets saved
+  if(first)navigator.serviceWorker.addEventListener('controllerchange',()=>{data=null;buildFront().catch(()=>{});if(typeof live=='function')live()},{once:true});
+}
+addEventListener('offline',banner);
+addEventListener('online',()=>{oldest=0;data=null;banner();buildFront().catch(()=>{});if(typeof live=='function')live()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){oldest=0;data=null;banner();buildFront().catch(()=>{})}});
+banner();
+
 document.addEventListener('toggle',e=>{const d=e.target;if(!d.open||!d.dataset||!d.dataset.d)return;
   let box=d.querySelector('.bcx');if(!box){box=$('div','bcx');d.appendChild(box)}fill(box,d.dataset.d)},true);
 // keep open days open when the page redraws with fresh data
-const app=document.getElementById('app'),open=new Set();
+const open=new Set();
 app.addEventListener('click',e=>{const s=e.target.closest('summary.dy');if(!s)return;const d=s.parentElement;d.open?open.delete(d.dataset.d):open.add(d.dataset.d)});
-new MutationObserver(()=>app.querySelectorAll('details[data-d]').forEach(d=>{if(open.has(d.dataset.d))d.open=true})).observe(app,{childList:true});
+new MutationObserver(()=>{place();app.querySelectorAll('details[data-d]').forEach(d=>{if(open.has(d.dataset.d))d.open=true})}).observe(app,{childList:true});
+buildFront().catch(e=>console.error(e));
 
 const SPOTS=[
   ['Dan Moller trailhead',58.29165,-134.43148],
@@ -89,14 +199,14 @@ const UNPLACED=['Banana chute','Shit for Brains','Icy Gulch','Trick or Treat','D
 const load=()=>{try{return JSON.parse(localStorage.getItem('bcPins'))||{}}catch(e){return {}}};
 const save=o=>{try{localStorage.setItem('bcPins',JSON.stringify(o))}catch(e){}};
 const script=(src)=>new Promise((ok,no)=>{const s=$('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)});
-const elev=async(la,lo)=>+(await json(`https://epqs.nationalmap.gov/v1/json?x=${lo}&y=${la}&units=Feet&wkid=4326`)).value;
 const cache={};
 function terrain(la,lo){const key=la+','+lo;return cache[key]=cache[key]||(async()=>{
-  const d=60,dy=d/111320,dx=d/(111320*Math.cos(la*Math.PI/180));
-  const [c,n,s,e,w]=await Promise.all([elev(la,lo),elev(la+dy,lo),elev(la-dy,lo),elev(la,lo+dx),elev(la,lo-dx)]);
-  const gx=(e-w)*0.3048/(2*d),gy=(n-s)*0.3048/(2*d),slope=Math.round(Math.atan(Math.hypot(gx,gy))*180/Math.PI);
+  const d=90,dy=d/111320,dx=d/(111320*Math.cos(la*Math.PI/180));
+  const q=await json(`https://api.open-meteo.com/v1/elevation?latitude=${[la,la+dy,la-dy,la,la].join()}&longitude=${[lo,lo,lo,lo+dx,lo-dx].join()}`);
+  const [c,n,s,e,w]=q.elevation;
+  const gx=(e-w)/(2*d),gy=(n-s)/(2*d),slope=Math.round(Math.atan(Math.hypot(gx,gy))*180/Math.PI);
   const az=(Math.atan2(-gx,-gy)*180/Math.PI+360)%360;
-  return {ft:Math.round(c),slope,aspect:slope<3?'flat':['N','NE','E','SE','S','SW','W','NW'][Math.round(az/45)%8]}
+  return {ft:Math.round(c*3.28084),slope,aspect:slope<3?'flat':['N','NE','E','SE','S','SW','W','NW'][Math.round(az/45)%8]}
 })().catch(e=>{delete cache[key];throw e})}
 const kpi=t=>`${t.ft.toLocaleString()} ft · ${t.slope}° slope · faces ${t.aspect}`;
 
@@ -111,7 +221,7 @@ b2.onclick=async()=>{
   p2.innerHTML='';
   const div=$('div');div.id='bcmap';
   const tools=$('div'),panel=$('div','','<p>Tap a pin, or anywhere on the map, for terrain and weather.</p>');
-  p2.append(div,tools,panel,$('p','','Pins are approximate and terrain numbers come from a coarse sample. Not for navigation or avalanche decisions. Check CAAC first.'));
+  p2.append(div,tools,panel,$('p','','Pins are approximate and terrain numbers come from a coarse sample. Not for navigation or avalanche decisions. Check CAAC first. Elevation: Open-Meteo.com.'));
   const map=L.map(div).setView([58.278,-134.46],12);
   L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',{maxZoom:17,attribution:'© OpenStreetMap contributors, SRTM · © OpenTopoMap (CC-BY-SA)'}).addTo(map);
   let placing=null; const markers={};
@@ -128,7 +238,7 @@ b2.onclick=async()=>{
       h+=nights(w.value).filter(n=>n.k>=day(now)).slice(0,4).map(n=>`<h4>${label(n.k)} night${flags(n)}</h4><p>${nightText(n)}</p>`).join('');
     }else h+='<p>Weather unavailable for this point.</p>';
     h+=`<p><a href="https://www.windy.com/${la.toFixed(3)}/${lo.toFixed(3)}?${la.toFixed(3)},${lo.toFixed(3)},12" target="_blank" rel="noopener">Open in Windy</a></p>`;
-    panel.innerHTML=`<details open>${h}</details>`;
+    panel.innerHTML=`<details open>${h}<p style="font-size:11px;color:#A5A5A5">Source: National Weather Service (weather), Open-Meteo.com (elevation)</p></details>`;
   }
   function pin(name,la,lo,mine){
     if(markers[name])markers[name].remove();
@@ -146,4 +256,24 @@ b2.onclick=async()=>{
     if(placing){const all=load();all[placing]=[la,lo];save(all);pin(placing,la,lo,true);show(placing,la,lo);placing=null}
     else show('Dropped point',la,lo)});
 };
+// snow test how-to and footer
+const how=(t,steps,read)=>`<details><summary>${t}</summary><ol>${steps.map(s=>`<li>${s}</li>`).join('')}</ol><p>${read}</p></details>`;
+const tests=$('details','bch');
+tests.innerHTML='<summary>Snow tests: quick how-to</summary>'
+ +how('Hand pit (about 2 minutes)',['Pick a small, safe slope facing the same way and at a similar height to what you want to ride.','Dig to about arm depth with your hand, pole or board.','Run a finger down the wall. Feel for hard over soft layers, crusts and sugary grains.','Cut out a small block and pull it toward you with steady force.'],'A block that pops off cleanly and suddenly is a warning. This is a quick check, not a standard test.')
+ +how('Compression test (CT)',['Isolate a column 30 cm × 30 cm, about 1 m deep or so.','Lay the shovel blade flat on top.','Tap 10 times from the wrist, then 10 from the elbow, then 10 from the shoulder.','Count the tap where it breaks, and watch how it breaks.'],'CTE: taps 1–10. CTM: 11–20. CTH: 21–30. CTN: no break. Sudden, flat breaks matter most, even on a high count.')
+ +how('Extended column test (ECT)',['Isolate a column 90 cm across the slope × 30 cm upslope.','Cut all the way around it, including the back wall.','Put the shovel blade on one end.','Tap 10 from the wrist, 10 from the elbow, 10 from the shoulder. Watch whether the crack runs across.'],'ECTP: the crack runs the whole column, on the tap it starts or one more. Treat that as a red flag. ECTN: it starts but stops. ECTX: no break.')
+ +'<p>A test that does not break does not mean the slope is safe. Get trained (AIARE or similar), carry beacon, shovel and probe, and ride with a partner.</p>'
+ +src(['Avalanche.org','https://avalanche.org/'],['ECT videos on YouTube','https://www.youtube.com/results?search_query=extended+column+test+avalanche']);
+root.append(tests);
+const foot=$('div','bcfoot',`<svg viewBox="0 0 200 200" role="img" aria-label="Snowboarder badge: this one is for my homie">
+<circle cx="100" cy="100" r="96" fill="#1D5185" stroke="#FFC000" stroke-width="5"/>
+<circle cx="146" cy="52" r="15" fill="#FFC000"/>
+<path d="M14 142 L68 72 L92 102 L122 58 L186 142 A96 96 0 0 1 14 142Z" fill="#fff"/>
+<path d="M68 72 L57 87 L68 84 L76 92 L80 87ZM122 58 L108 79 L121 74 L130 85 L138 79Z" fill="#A5A5A5"/>
+<g stroke="#000" stroke-width="6" stroke-linecap="round" fill="none"><path d="M96 98 L104 116 L92 126 L96 140M104 116 L118 126 L114 141M99 104 L78 98M99 104 L122 96"/></g>
+<circle cx="93" cy="88" r="9" fill="#ED7D31"/>
+<path d="M72 141 Q106 154 140 139" stroke="#ED7D31" stroke-width="8" stroke-linecap="round" fill="none"/>
+<text x="100" y="172" text-anchor="middle" font-size="15" font-weight="700" fill="#1D5185">FOR MY HOMIE</text></svg><div>This one’s for my homie. Send it smart.</div>`);
+root.append(foot);
 })();
