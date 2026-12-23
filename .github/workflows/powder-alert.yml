@@ -1,0 +1,16 @@
+name: Powder alert
+on:
+  schedule:
+    - cron: "17 15 * * *"   # about 6:17 AM Juneau in winter
+  workflow_dispatch:
+jobs:
+  alert:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 alert.py
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          TEST: ${{ github.event_name == 'workflow_dispatch' && '1' || '' }}
